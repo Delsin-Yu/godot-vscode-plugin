@@ -277,7 +277,7 @@ export class ClientConnectionManager {
 		this.statusWidget.tooltip = tooltip;
 	}
 
-	private on_client_status_changed(status: ClientStatus) {
+	private async on_client_status_changed(status: ClientStatus) {
 		switch (status) {
 			case ClientStatus.PENDING:
 				this.status = ManagerStatus.PENDING;
@@ -287,6 +287,15 @@ export class ClientConnectionManager {
 				this.reconnectionAttempts = 0;
 				set_context("connectedToLSP", true);
 				this.status = ManagerStatus.CONNECTED;
+				
+				// If connectedVersion is not set (e.g., via port discovery), try to get it from project settings
+				if (!this.connectedVersion) {
+					const projectVersion = await get_project_version();
+					if (projectVersion) {
+						this.connectedVersion = `Godot v${projectVersion}`;
+					}
+				}
+				
 				if (this.client.needsStart()) {
 					this.client.start().then(() => log.info("LSP Client started"));
 				}
